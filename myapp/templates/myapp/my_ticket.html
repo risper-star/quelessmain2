@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Ticket - Smart Queue</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .ticket-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .ticket-display {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+        }
+        .ticket-number {
+            font-size: 3rem;
+            font-weight: bold;
+        }
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        .status-waiting { background: #ffc107; }
+        .status-called { background: #17a2b8; }
+        .status-serving { background: #28a745; }
+        .status-completed { background: #6c757d; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{% url 'home' %}">
+                <i class="fas fa-ticket-alt me-2"></i>Smart Queue
+            </a>
+            <a class="btn btn-outline-primary" href="{% url 'home' %}">
+                <i class="fas fa-home me-1"></i>Home
+            </a>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        <div class="ticket-card mx-auto" style="max-width: 500px;">
+            <h2 class="text-center mb-4">
+                <i class="fas fa-search text-primary me-2"></i>Check Your Ticket
+            </h2>
+            
+            {% if ticket %}
+            <!-- Ticket Found -->
+            <div class="ticket-display mb-4">
+                <div class="ticket-number">{{ ticket.ticket_number }}</div>
+                <div class="mt-2">{{ ticket.service.name }}</div>
+            </div>
+            
+            <div class="row text-center mb-4">
+                <div class="col">
+                    <div class="h4">{{ ticket.get_status_display }}</div>
+                    <small class="text-muted">Status</small>
+                </div>
+                <div class="col">
+                    <div class="h4">{{ ticket.wait_time }} min</div>
+                    <small class="text-muted">Wait Time</small>
+                </div>
+                <div class="col">
+                    <div class="h4">#{{ forloop.counter }}</div>
+                    <small class="text-muted">Position</small>
+                </div>
+            </div>
+            
+            <div class="alert 
+                {% if ticket.status == 'waiting' %}alert-warning
+                {% elif ticket.status == 'called' %}alert-info
+                {% elif ticket.status == 'serving' %}alert-success
+                {% else %}alert-secondary{% endif %}">
+                <h5>
+                    {% if ticket.status == 'waiting' %}
+                    <i class="fas fa-clock me-2"></i>Please wait. Your turn is coming.
+                    {% elif ticket.status == 'called' %}
+                    <i class="fas fa-bell me-2"></i>Your ticket has been called! Please proceed to counter.
+                    {% elif ticket.status == 'serving' %}
+                    <i class="fas fa-check-circle me-2"></i>You are being served now.
+                    {% elif ticket.status == 'completed' %}
+                    <i class="fas fa-check-double me-2"></i>Service completed. Thank you!
+                    {% endif %}
+                </h5>
+            </div>
+            
+            {% if ticket.counter %}
+            <div class="mb-3">
+                <strong>Counter:</strong> {{ ticket.counter.number }}
+            </div>
+            {% endif %}
+            
+            {% if ticket.estimated_wait_minutes %}
+            <div class="mb-3">
+                <strong>Estimated Wait:</strong> {{ ticket.estimated_wait_minutes }} minutes
+            </div>
+            {% endif %}
+            
+            <form method="POST" action="{% url 'cancel_ticket' %}" class="mt-4">
+                {% csrf_token %}
+                <input type="hidden" name="ticket_number" value="{{ ticket.ticket_number }}">
+                <button type="submit" class="btn btn-outline-danger w-100"
+                    onclick="return confirm('Are you sure you want to cancel this ticket?')">
+                    <i class="fas fa-times me-1"></i>Cancel My Ticket
+                </button>
+            </form>
+            
+            {% else %}
+            <!-- Search Form -->
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Enter Your Ticket Number</label>
+                    <input type="text" class="form-control form-control-lg" name="ticket_number" 
+                        placeholder="e.g., BAN-20260426-0001" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    <i class="fas fa-search me-2"></i>Check Status
+                </button>
+            </form>
+            {% endif %}
+            
+            <div class="text-center mt-4">
+                <a href="{% url 'get_ticket' %}" class="text-muted">
+                    <i class="fas fa-plus me-1"></i>Get a new ticket
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    {% if ticket %}
+    <script>
+        // Auto-refresh for waiting tickets
+        {% if ticket.status == 'waiting' or ticket.status == 'called' %}
+        setTimeout(() => {
+            location.reload();
+        }, 30000);
+        {% endif %}
+    </script>
+    {% endif %}
+</body>
+</html>

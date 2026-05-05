@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booking Confirmed - Queue Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #005249;
+            --secondary-color: #00a651;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4efe9 100%);
+            min-height: 100vh;
+        }
+        .confirmation-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .success-header {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, #00c853 100%);
+            color: white;
+            padding: 30px;
+        }
+        .ticket-details {
+            background: #f8fafa;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .ticket-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        .qr-container {
+            background: white;
+            border: 3px solid var(--primary-color);
+            border-radius: 12px;
+            padding: 15px;
+            display: inline-block;
+        }
+        .qr-container img {
+            max-width: 200px;
+        }
+        .info-icon {
+            width: 40px;
+            height: 40px;
+            background: #e8f5f3;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                <div class="confirmation-card">
+                    <div class="success-header text-center">
+                        <h1 class="mb-0">✅ Booking Confirmed!</h1>
+                        <p class="mb-0">Your ticket has been reserved</p>
+                    </div>
+                    
+                    <div class="p-4">
+                        <!-- Ticket Number -->
+                        <div class="text-center mb-4">
+                            <p class="text-muted mb-1">Your Ticket Number</p>
+                            <div class="ticket-number">{{ ticket.ticket_number }}</div>
+                        </div>
+                        
+                        <!-- QR Code -->
+                        <div class="text-center mb-4">
+                            <p class="fw-bold mb-2">Scan at Check-in</p>
+                            <div class="qr-container">
+                                {% if qr_image %}
+                                <img src="{{ qr_image }}" alt="QR Code" class="img-fluid">
+                                {% else %}
+                                <div class="text-center p-4">
+                                    <p class="text-muted">QR Code</p>
+                                    <p class="mb-0 fw-bold">{{ ticket.qr_code_data|truncatechars:20 }}</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted d-block mt-2">Show this QR code when you arrive</small>
+                        </div>
+                        
+                        <!-- Ticket Details -->
+                        <div class="ticket-details">
+                            <div class="row">
+                                <div class="col-6 mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="info-icon me-3">📋</div>
+                                        <div>
+                                            <small class="text-muted d-block">Service</small>
+                                            <strong>{{ ticket.service.name }}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="info-icon me-3">🎯</div>
+                                        <div>
+                                            <small class="text-muted d-block">Position</small>
+                                            <strong>#{{ ticket.queue_position }}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="info-icon me-3">⏱️</div>
+                                        <div>
+                                            <small class="text-muted d-block">Est. Wait</small>
+                                            <strong>{{ ticket.estimated_wait_minutes }} min</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="info-icon me-3">📅</div>
+                                        <div>
+                                            <small class="text-muted d-block">Type</small>
+                                            <strong>{{ ticket.get_booking_type_display }}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Scheduled Time (if applicable) -->
+                        {% if ticket.scheduled_datetime %}
+                        <div class="alert alert-info">
+                            <strong>📆 Scheduled:</strong> {{ ticket.scheduled_datetime|date:"l, F j, Y at g:i A" }}
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Notifications -->
+                        <div class="alert alert-success">
+                            <strong>📱 Notifications Enabled</strong><br>
+                            <small>
+                                {% if ticket.notify_sms %}SMS {% endif %}
+                                {% if ticket.notify_whatsapp %}WhatsApp {% endif %}
+                                - We'll notify you when you're almost at your turn!
+                            </small>
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'my_ticket' %}?ticket={{ ticket.ticket_number }}" class="btn btn-primary">
+                                📊 Track My Ticket
+                            </a>
+                            <button class="btn btn-outline-primary" onclick="downloadTicket()">
+                                ⬇️ Save Ticket
+                            </button>
+                            <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+                                🏠 Back to Home
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function downloadTicket() {
+            // Simple print/save functionality
+            window.print();
+        }
+    </script>
+</body>
+</html>

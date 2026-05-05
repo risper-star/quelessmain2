@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Counter Dashboard - Smart Queue</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8f9fa;
+        }
+        .counter-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .current-ticket-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+        }
+        .ticket-number {
+            font-size: 5rem;
+            font-weight: bold;
+        }
+        .action-btn {
+            border-radius: 50px;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="counter-header">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h2><i class="fas fa-counter me-2"></i>Counter {{ counter.number }}</h2>
+                    <p class="mb-0">{{ counter.service.name }}</p>
+                </div>
+                <div class="col-auto">
+                    <span class="badge bg-success">{{ waiting_count }} waiting</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- Current Ticket -->
+                {% if current_ticket %}
+                <div class="current-ticket-box mb-4">
+                    <h4>Currently Serving</h4>
+                    <div class="ticket-number">{{ current_ticket.ticket_number }}</div>
+                    <div class="mt-3">
+                        <span class="badge bg-light text-dark">
+                            <i class="fas fa-
+                                {% if current_ticket.priority == 'elderly' %}user-clock
+                                {% elif current_ticket.priority == 'pregnant' %}baby
+                                {% elif current_ticket.priority == 'disability' %}wheelchair
+                                {% elif current_ticket.priority == 'vip' %}star
+                                {% else %}user{% endif %} me-1">
+                            {{ current_ticket.get_priority_display }}
+                        </span>
+                    </div>
+                    
+                    <form method="POST" action="{% url 'complete_service' counter.id %}" class="mt-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="ticket_id" value="{{ current_ticket.id }}">
+                        <button type="submit" class="btn btn-light btn-lg">
+                            <i class="fas fa-check me-2"></i>Complete Service
+                        </button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="current-ticket-box mb-4" style="background: rgba(0,0,0,0.1);">
+                    <h4>No Active Ticket</h4>
+                    <div class="ticket-number text-muted">--</div>
+                </div>
+                {% endif %}
+                
+                <!-- Call Next Button -->
+                {% if not current_ticket and next_ticket %}
+                <div class="card mb-4">
+                    <div class="card-body text-center">
+                        <h5>Next Ticket</h5>
+                        <div class="h3">{{ next_ticket.ticket_number }}</div>
+                        <span class="badge bg-warning">{{ next_ticket.get_priority_display }}</span>
+                        
+                        <form method="POST" action="{% url 'call_next_ticket' counter.id %}" class="mt-3">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary btn-lg action-btn">
+                                <i class="fas fa-bell me-2"></i>Call Next Ticket
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if not next_ticket and not current_ticket %}
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle me-2"></i>No waiting tickets
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="col-lg-4">
+                <!-- Queue Info -->
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-list me-2"></i>Queue Info</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Waiting</span>
+                            <span class="badge bg-warning">{{ waiting_count }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Service</span>
+                            <span>{{ counter.service.name }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Avg Time</span>
+                            <span>{{ counter.service.average_service_time }} min</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <a href="{% url 'home' %}" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-home me-1"></i>Back to Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Auto-refresh every 15 seconds
+        setTimeout(() => {
+            location.reload();
+        }, 15000);
+    </script>
+</body>
+</html>

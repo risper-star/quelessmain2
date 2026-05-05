@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Queue Status - Smart Queue</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+        }
+        .display-screen {
+            background: linear-gradient(135deg, #16213e 0%, #0f3460 100%);
+            border-radius: 20px;
+            padding: 30px;
+            color: white;
+        }
+        .service-header {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .current-ticket {
+            background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .ticket-number {
+            font-size: 4rem;
+            font-weight: bold;
+        }
+        .waiting-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        .status-badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        .status-waiting { background: #ffc107; color: #000; }
+        .status-called { background: #17a2b8; color: #fff; }
+        .status-serving { background: #28a745; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="text-center mb-4">
+            <h1 class="text-white">
+                <i class="fas fa-tv me-2"></i>Queue Status Display
+            </h1>
+            <p class="text-muted">Live queue updates - Auto-refreshes every 10 seconds</p>
+        </div>
+        
+        {% for item in queue_data %}
+        <div class="display-screen mb-4">
+            <div class="service-header">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h3><i class="fas fa-
+                            {% if 'bank' in item.service.name|lower %}university
+                            {% elif 'hospital' in item.service.name|lower %}hospital
+                            {% elif 'huduma' in item.service.name|lower %}hands
+                            {% else %}user{% endif %} me-2"></i>
+                            {{ item.service.name }}
+                        </h3>
+                    </div>
+                    <div class="col-auto">
+                        <span class="status-badge status-waiting">
+                            <i class="fas fa-users me-1"></i>{{ item.waiting_count }} waiting
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <!-- Currently Serving -->
+                <div class="col-md-4">
+                    <h5 class="mb-3"><i class="fas fa-play-circle me-2"></i>Now Serving</h5>
+                    {% if item.serving_ticket %}
+                    <div class="current-ticket">
+                        <div class="ticket-number">{{ item.serving_ticket.ticket_number }}</div>
+                        <div>Counter: {{ item.serving_ticket.counter.number }}</div>
+                    </div>
+                    {% else %}
+                    <div class="current-ticket" style="background: rgba(255,255,255,0.1);">
+                        <div class="ticket-number text-muted">--</div>
+                        <div>No ticket</div>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Called -->
+                <div class="col-md-4">
+                    <h5 class="mb-3"><i class="fas fa-bell me-2"></i>Called</h5>
+                    {% if item.called_ticket %}
+                    <div class="current-ticket" style="background: linear-gradient(135deg, #17a2b8 0%, #20c997 100%);">
+                        <div class="ticket-number">{{ item.called_ticket.ticket_number }}</div>
+                        <div>Please proceed to counter</div>
+                    </div>
+                    {% else %}
+                    <div class="current-ticket" style="background: rgba(255,255,255,0.1);">
+                        <div class="ticket-number text-muted">--</div>
+                        <div>No ticket called</div>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Next Up -->
+                <div class="col-md-4">
+                    <h5 class="mb-3"><i class="fas fa-list me-2"></i>Up Next</h5>
+                    {% for ticket in item.waiting_tickets %}
+                    <div class="waiting-item">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <strong>{{ ticket.ticket_number }}</strong>
+                            </div>
+                            <div class="col-auto">
+                                <span class="badge bg-secondary">{{ ticket.wait_time }} min</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted">No waiting tickets</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="alert alert-info">No services configured. Please add services in admin.</div>
+        {% endfor %}
+        
+        <div class="text-center">
+            <a href="{% url 'home' %}" class="btn btn-outline-light">
+                <i class="fas fa-home me-1"></i>Back to Home
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh every 10 seconds
+        setTimeout(() => {
+            location.reload();
+        }, 10000);
+    </script>
+</body>
+</html>

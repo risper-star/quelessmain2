@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Queue Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .hero-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .service-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            border: none;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            height: 100%;
+        }
+        
+        .service-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+        
+        .service-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            margin: 0 auto 20px;
+        }
+        
+        .bank-icon { background: #e8f5e9; color: #2e7d32; }
+        .hospital-icon { background: #ffebee; color: #c62828; }
+        .huduma-icon { background: #e3f2fd; color: #1565c0; }
+        .government-icon { background: #fff3e0; color: #ef6c00; }
+        
+        .queue-info {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stat-number {
+            font-size: 3rem;
+            font-weight: bold;
+        }
+        
+        .btn-queue {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-queue:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .waiting-card {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .priority-badge {
+            font-size: 0.8rem;
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+        
+        .priority-elderly { background: #e8f5e9; color: #2e7d32; }
+        .priority-pregnant { background: #fce4ec; color: #c2185b; }
+        .priority-disability { background: #e1bee7; color: #7b1fa2; }
+        .priority-vip { background: #fff8e1; color: #ff8f00; }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        
+        .nav-link {
+            font-weight: 600;
+            color: #2c3e50 !important;
+        }
+        
+        .nav-link:hover {
+            color: #667eea !important;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{% url 'home' %}">
+                <i class="fas fa-ticket-alt me-2"></i>Smart Queue
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'get_ticket' %}">
+                            <i class="fas fa-plus-circle me-1"></i>Get Ticket
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'queue_status' %}">
+                            <i class="fas fa-tv me-1"></i>Queue Status
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'my_ticket' %}">
+                            <i class="fas fa-search me-1"></i>My Ticket
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'remote_booking' %}">
+                            <i class="fas fa-cloud-upload-alt me-1"></i>Remote Booking
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'statistics' %}">
+                            <i class="fas fa-chart-bar me-1"></i>Statistics
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        {% if messages %}
+        <div class="mb-4">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="hero-section mb-5">
+            <div class="text-center mb-5">
+                <h1 class="display-4 fw-bold mb-3">
+                    <i class="fas fa-ticket-alt text-primary me-3"></i>Smart Queue Management
+                </h1>
+                <p class="lead text-muted">Eliminate long waits! Get your ticket online and track your position in real-time.</p>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="row g-4 mb-5">
+                <div class="col-md-3">
+                    <div class="queue-info stat-card">
+                        <div class="stat-number">{{ waiting_count }}</div>
+                        <div>Currently Waiting</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="queue-info stat-card">
+                        <div class="stat-number">{{ services.count }}</div>
+                        <div>Active Services</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="queue-info stat-card">
+                        <div class="stat-number">~15</div>
+                        <div>Avg Wait (min)</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="queue-info stat-card">
+                        <div class="stat-number">99%</div>
+                        <div>Satisfaction</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Services Grid -->
+            <h3 class="text-center mb-4">Available Services</h3>
+            <div class="row g-4">
+                {% for service in services %}
+                <div class="col-md-6 col-lg-3">
+                    <div class="service-card text-center">
+                        <div class="service-icon 
+                            {% if 'bank' in service.name|lower %}bank-icon
+                            {% elif 'hospital' in service.name|lower or 'medical' in service.name|lower %}hospital-icon
+                            {% elif 'huduma' in service.name|lower %}huduma-icon
+                            {% else %}government-icon{% endif %}">
+                            <i class="fas fa-
+                                {% if 'bank' in service.name|lower %}university
+                                {% elif 'hospital' in service.name|lower or 'medical' in service.name|lower %}hospital
+                                {% elif 'huduma' in service.name|lower %}hands
+                                {% elif 'payment' in service.name|lower %}money-bill-wave
+                                {% else %}user{% endif %}"></i>
+                        </div>
+                        <h5 class="mb-2">{{ service.name }}</h5>
+                        <p class="text-muted small mb-3">{{ service.description|default:"Professional service" }}</p>
+                        <a href="{% url 'get_ticket' %}?service={{ service.id }}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-ticket me-1"></i>Get Ticket
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        No services configured yet. 
+                        <a href="/admin">Add services in admin</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="text-center mt-5">
+                <a href="{% url 'get_ticket' %}" class="btn btn-queue btn-lg text-white">
+                    <i class="fas fa-ticket-alt me-2"></i>Get Your Queue Ticket
+                </a>
+            </div>
+        </div>
+        
+        <!-- Waiting Tickets -->
+        {% if waiting_tickets %}
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Current Waiting Queue</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Ticket</th>
+                                <th>Service</th>
+                                <th>Priority</th>
+                                <th>Wait Time</th>
+                                <th>Status</th>
+                                <th class="text-center">Manage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticket in waiting_tickets %}
+                            <tr>
+                                <td><strong>{{ ticket.ticket_number }}</strong></td>
+                                <td>{{ ticket.service.name }}</td>
+                                <td>
+                                    {% if ticket.priority != 'normal' %}
+                                    <span class="badge priority-badge priority-{{ ticket.priority }}">
+                                        <i class="fas fa-
+                                            {% if ticket.priority == 'elderly' %}user-clock
+                                            {% elif ticket.priority == 'pregnant' %}baby
+                                            {% elif ticket.priority == 'disability' %}wheelchair
+                                            {% elif ticket.priority == 'vip' %}star{% endif %} me-1">
+                                        {{ ticket.get_priority_display }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-muted">Normal</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ ticket.wait_time }} min</td>
+                                <td>
+                                    <span class="badge bg-warning">Waiting</span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <a href="{% url 'edit_ticket' ticket.id %}" class="btn btn-sm btn-outline-primary" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <form method="POST" action="{% url 'delete_ticket' ticket.id %}" style="display:inline;">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" onclick="return confirm('Delete {{ ticket.ticket_number }}?');">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <footer class="bg-dark text-white py-4 mt-5">
+        <div class="container text-center">
+            <p class="mb-0">&copy; 2026 Smart Queue Management System</p>
+            <small class="text-muted">Solving queue problems in banks, hospitals, and Huduma centers</small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-refresh queue data every 30 seconds
+        setInterval(() => {
+            fetch('{% url "api_queue_data" %}')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Queue updated:', data);
+                })
+                .catch(error => console.error('Error:', error));
+        }, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remote Booking - Queue Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #005249;
+            --secondary-color: #00a651;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4efe9 100%);
+            min-height: 100vh;
+        }
+        .booking-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .booking-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #00796b 100%);
+            color: white;
+            padding: 30px;
+        }
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(0, 82, 73, 0.15);
+        }
+        .service-option {
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .service-option:hover {
+            border-color: var(--primary-color);
+            background: #f8fafa;
+        }
+        .service-option.selected {
+            border-color: var(--primary-color);
+            background: #e8f5f3;
+        }
+        .booking-type-btn {
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        .booking-type-btn:hover {
+            border-color: var(--primary-color);
+        }
+        .booking-type-btn.selected {
+            border-color: var(--primary-color);
+            background: #e8f5f3;
+        }
+        .booking-type-btn i {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        .time-slot {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            margin: 5px;
+            cursor: pointer;
+            text-align: center;
+        }
+        .time-slot:hover {
+            background: #e8f5f3;
+        }
+        .time-slot.selected {
+            background: var(--primary-color);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="booking-card">
+                    <div class="booking-header text-center">
+                        <h2 class="mb-0">📅 Remote Booking</h2>
+                        <p class="mb-0">Book your queue ticket from anywhere</p>
+                    </div>
+                    
+                    <div class="p-4">
+                        <form method="POST" action="{% url 'remote_booking' %}">
+                            {% csrf_token %}
+                            
+                            <!-- Service Selection -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Select Service</label>
+                                <div class="row">
+                                    {% for service in services %}
+                                    <div class="col-md-6 mb-3">
+                                        <div class="service-option" onclick="selectService({{ service.id }})">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="service_id" 
+                                                       id="service{{ service.id }}" value="{{ service.id }}" required>
+                                                <label class="form-check-label w-100" for="service{{ service.id }}">
+                                                    <h5 class="mb-1">{{ service.name }}</h5>
+                                                    <small class="text-muted">{{ service.description|default:"No description" }}</small>
+                                                    <div class="mt-2">
+                                                        <span class="badge bg-success">Avg {{ service.average_service_time }} min</span>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            
+                            <!-- Booking Type -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Booking Type</label>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="booking-type-btn selected" onclick="selectBookingType('walk_in')">
+                                            <i>🚶</i>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="booking_type" 
+                                                       id="walk_in" value="walk_in" checked>
+                                                <label class="form-check-label" for="walk_in">
+                                                    <strong>Walk-in</strong>
+                                                    <small class="d-block">Get ticket now</small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="booking-type-btn" onclick="selectBookingType('remote')">
+                                            <i>📱</i>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="booking_type" 
+                                                       id="remote" value="remote">
+                                                <label class="form-check-label" for="remote">
+                                                    <strong>Remote</strong>
+                                                    <small class="d-block">Book from anywhere</small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="booking-type-btn" onclick="selectBookingType('appointment')">
+                                            <i>📆</i>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="booking_type" 
+                                                       id="appointment" value="appointment">
+                                                <label class="form-check-label" for="appointment">
+                                                    <strong>Appointment</strong>
+                                                    <small class="d-block">Schedule for later</small>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Schedule (shown for appointment) -->
+                            <div class="mb-4" id="scheduleSection" style="display: none;">
+                                <label class="form-label fw-bold">Select Date & Time</label>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Date</label>
+                                        <input type="date" class="form-control" name="scheduled_date" 
+                                               min="{{ min_date }}" max="{{ max_date }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Time</label>
+                                        <select class="form-select" name="scheduled_time">
+                                            <option value="">Select time</option>
+                                            <option value="08:00">8:00 AM</option>
+                                            <option value="09:00">9:00 AM</option>
+                                            <option value="10:00">10:00 AM</option>
+                                            <option value="11:00">11:00 AM</option>
+                                            <option value="12:00">12:00 PM</option>
+                                            <option value="13:00">1:00 PM</option>
+                                            <option value="14:00">2:00 PM</option>
+                                            <option value="15:00">3:00 PM</option>
+                                            <option value="16:00">4:00 PM</option>
+                                            <option value="17:00">5:00 PM</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Customer Info -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Your Information</label>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Name (Optional)</label>
+                                        <input type="text" class="form-control" name="customer_name" 
+                                               placeholder="Your name">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Phone Number *</label>
+                                        <input type="tel" class="form-control" name="customer_phone" 
+                                               placeholder="07XXXXXXXX" required>
+                                        <small class="text-muted">For SMS/WhatsApp notifications</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Priority -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Priority (Optional)</label>
+                                <select class="form-select" name="priority">
+                                    <option value="normal">Normal</option>
+                                    <option value="elderly">Elderly (65+)</option>
+                                    <option value="pregnant">Pregnant</option>
+                                    <option value="disability">Disability</option>
+                                    <option value="vip">VIP</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Notifications -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Notifications</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="notify_sms" id="notify_sms" checked>
+                                    <label class="form-check-label" for="notify_sms">
+                                        📱 Send SMS notifications
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="notify_whatsapp" id="notify_whatsapp">
+                                    <label class="form-check-label" for="notify_whatsapp">
+                                        💬 Send WhatsApp notifications
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary btn-lg w-100">
+                                🎫 Book Ticket
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <a href="{% url 'home' %}" class="text-decoration-none">← Back to Home</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function selectService(serviceId) {
+            document.querySelectorAll('.service-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            document.getElementById('service' + serviceId).closest('.service-option').classList.add('selected');
+            document.getElementById('service' + serviceId).checked = true;
+        }
+        
+        function selectBookingType(type) {
+            document.querySelectorAll('.booking-type-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            document.getElementById(type).closest('.booking-type-btn').classList.add('selected');
+            document.getElementById(type).checked = true;
+            
+            // Show/hide schedule section
+            const scheduleSection = document.getElementById('scheduleSection');
+            if (type === 'appointment') {
+                scheduleSection.style.display = 'block';
+            } else {
+                scheduleSection.style.display = 'none';
+            }
+        }
+        
+        // Set min/max dates
+        const today = new Date();
+        const maxDate = new Date();
+        maxDate.setDate(today.getDate() + 7);
+        
+        document.querySelector('input[name="scheduled_date"]').min = today.toISOString().split('T')[0];
+        document.querySelector('input[name="scheduled_date"]').max = maxDate.toISOString().split('T')[0];
+    </script>
+</body>
+</html>
